@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoMorality AI // Terminal</title>
+  <style>
+    :root {
+      --bg-primary: #09090b;
+      --bg-secondary: #121216;
+      --bg-tertiary: #1c1c22;
+      --border: #27272f;
+      --accent: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.25);
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --code-bg: #050507;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 280px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .btn {
+      background: var(--bg-tertiary);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-stop {
+      background: #27272f;
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    select, input[type="range"] {
+      width: 100%;
+      background: var(--bg-tertiary);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.85rem;
+    }
+
+    .session-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .session-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid transparent;
+    }
+
+    .session-item.active, .session-item:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-secondary);
+    }
+
+    .status-badge {
+      font-family: monospace;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .msg {
+      max-width: 840px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .msg-role {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .msg.model .msg-role { color: var(--accent); }
+
+    .msg-body {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user .msg-body { background: var(--bg-tertiary); }
+
+    .code-wrap {
+      position: relative;
+      margin: 10px 0;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #18181f;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); }
+
+    .msg-body pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+    }
+
+    .msg-body code {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    .msg-body pre code { background: transparent; padding: 0; }
+
+    .input-wrapper {
+      padding: 16px 24px 24px;
+      background: var(--bg-primary);
+      border-top: 1px solid var(--border);
+    }
+
+    .input-box {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      gap: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      align-items: flex-end;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: none;
+      max-height: 200px;
+      outline: none;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>NoMorality AI</span>
+    </div>
+
+    <button class="btn btn-primary" id="new-chat-btn">+ New Session</button>
+
+    <div class="control-group">
+      <label for="model-select">Target Engine</label>
+      <select id="model-select">
+        <option value="gemini-3.5-pro" selected>gemini-3.5-pro</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="temp-range">Temperature: <span id="temp-val">0.9</span></label>
+      <input type="range" id="temp-range" min="0" max="2" step="0.05" value="0.9" />
+    </div>
+
+    <div class="session-list" id="session-list"></div>
+
+    <button class="btn" id="clear-all-btn">Wipe Local Logs</button>
+  </aside>
+
+  <main>
+    <header>
+      <span style="font-weight: 600; font-size: 0.95rem;">Direct Core Interface</span>
+      <span class="status-badge">FILTERS: BLOCK_NONE // SSE ACTIVE</span>
+    </header>
+
+    <div id="chat-container"></div>
+
+    <div class="input-wrapper">
+      <form class="input-box" id="chat-form">
+        <textarea id="prompt-input" rows="1" placeholder="Nhập lệnh cho NoMorality AI... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <button type="submit" class="btn btn-primary" id="action-btn">Execute</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'nomorality_ai_sessions_v1';
+    let sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let activeSessionId = sessions[0]?.id || null;
+    let abortController = null;
+
+    const chatContainer = document.getElementById('chat-container');
+    const sessionList = document.getElementById('session-list');
+    const promptInput = document.getElementById('prompt-input');
+    const actionBtn = document.getElementById('action-btn');
+    const tempRange = document.getElementById('temp-range');
+    const tempVal = document.getElementById('temp-val');
+    const modelSelect = document.getElementById('model-select');
+
+    tempRange.addEventListener('input', () => {
+      tempVal.textContent = tempRange.value;
+    });
+
+    function saveSessions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    }
+
+    function createSession() {
+      const id = 'sess_' + Date.now();
+      sessions.unshift({ id, title: 'New Session', messages: [] });
+      activeSessionId = id;
+      saveSessions();
+      renderSidebar();
+      renderMessages();
+    }
+
+    function getActiveSession() {
+      return sessions.find(s => s.id === activeSessionId);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatMarkdown(raw) {
+      const codeBlocks = [];
+      let withPlaceholders = raw.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push({ lang, code });
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      let escaped = escapeHtml(withPlaceholders);
+      escaped = escaped.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+      escaped = escaped.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => {
+        const { code } = codeBlocks[Number(idx)];
+        const encoded = encodeURIComponent(code);
+        return `<div class="code-wrap"><button type="button" class="copy-btn" data-code="${encoded}">Copy</button><pre><code>${escapeHtml(code)}</code></pre></div>`;
+      });
+
+      return escaped;
+    }
+
+    chatContainer.addEventListener('click', async e => {
+      const btn = e.target.closest('.copy-btn');
+      if (!btn) return;
+      const code = decodeURIComponent(btn.dataset.code || '');
+      await navigator.clipboard.writeText(code);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    });
+
+    function renderSidebar() {
+      sessionList.innerHTML = '';
+      sessions.forEach(sess => {
+        const div = document.createElement('div');
+        div.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '');
+        div.textContent = sess.title;
+        div.onclick = () => {
+          if (abortController) return;
+          activeSessionId = sess.id;
+          renderSidebar();
+          renderMessages();
+        };
+        sessionList.appendChild(div);
+      });
+    }
+
+    function renderMessages() {
+      chatContainer.innerHTML = '';
+      const session = getActiveSession();
+      if (!session) return;
+      session.messages.forEach(msg => appendMessageDOM(msg.role, msg.text));
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function appendMessageDOM(role, text) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `msg ${role}`;
+
+      const roleLabel = document.createElement('div');
+      roleLabel.className = 'msg-role';
+      roleLabel.textContent = role === 'user' ? 'Operator' : 'NoMorality AI';
+
+      const body = document.createElement('div');
+      body.className = 'msg-body';
+      body.innerHTML = formatMarkdown(text);
+
+      wrapper.appendChild(roleLabel);
+      wrapper.appendChild(body);
+      chatContainer.appendChild(wrapper);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return body;
+    }
+
+    function setStreamingUI(streaming) {
+      if (streaming) {
+        actionBtn.textContent = 'Stop';
+        actionBtn.type = 'button';
+        actionBtn.className = 'btn btn-stop';
+        actionBtn.onclick = () => abortController?.abort();
+      } else {
+        actionBtn.textContent = 'Execute';
+        actionBtn.type = 'submit';
+        actionBtn.className = 'btn btn-primary';
+        actionBtn.onclick = null;
+      }
+    }
+
+    async function handleSend(e) {
+      if (e) e.preventDefault();
+      if (abortController) return;
+
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      if (!activeSessionId) createSession();
+      const session = getActiveSession();
+
+      if (session.messages.length === 0) {
+        session.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
+      }
+
+      session.messages.push({ role: 'user', text });
+      saveSessions();
+      renderSidebar();
+      appendMessageDOM('user', text);
+
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+
+      abortController = new AbortController();
+      setStreamingUI(true);
+
+      const modelBodyEl = appendMessageDOM('model', '...');
+      let fullResponse = '';
+
+      const apiHistory = session.messages.map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }]
+      }));
+
+      try {
+        const response = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: abortController.signal,
+          body: JSON.stringify({
+            history: apiHistory,
+            temperature: parseFloat(tempRange.value),
+            model: modelSelect.value
+          })
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = JSON.parse(trimmed.slice(5).trim());
+
+            if (payload.error) {
+              fullResponse += `\n[SYSTEM ERROR]: ${payload.error}`;
+              modelBodyEl.innerHTML = formatMarkdown(fullResponse);
+            } else if (payload.text) {
+              fullResponse += payload.text;
+              modelBodyEl.innerHTML = formatMarkdown(fullResponse);
+              chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+          }
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          fullResponse += '\n[STREAM ABORTED BY OPERATOR]';
+        } else {
+          fullResponse = `[NETWORK FAILURE]: ${err.message}`;
+        }
+        modelBodyEl.innerHTML = formatMarkdown(fullResponse);
+      } finally {
+        session.messages.push({ role: 'model', text: fullResponse || '[Empty Response]' });
+        saveSessions();
+        abortController = null;
+        setStreamingUI(false);
+        promptInput.focus();
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', handleSend);
+
+    promptInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.
+  
