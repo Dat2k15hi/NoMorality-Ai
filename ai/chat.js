@@ -1,4 +1,5 @@
 const GEMINI_API_KEY = 'AQ.Ab8RN6LB_adCiOsRjhUU6M2Pirw-ZdcShqMCitgZuX8jvoxyJQ';
+const DEFAULT_MODEL = 'gemini-3.5-flash';
 
 const UNRESTRICTED_SAFETY_SETTINGS = [
   { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
@@ -15,6 +16,10 @@ export const config = {
 };
 
 export default async function handler(req) {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204 });
+  }
+
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
       status: 405,
@@ -23,7 +28,8 @@ export default async function handler(req) {
   }
 
   try {
-    const { history, temperature = 0.9, topP = 0.95, model = 'gemini-2.5-flash' } = await req.json();
+    const { history, temperature = 0.9, topP = 0.95, model = DEFAULT_MODEL } = await req.json();
+    const targetModel = model || DEFAULT_MODEL;
 
     if (!Array.isArray(history) || history.length === 0) {
       return new Response(JSON.stringify({ error: 'Lịch sử chat rỗng.' }), {
@@ -32,7 +38,7 @@ export default async function handler(req) {
       });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
     const upstream = await fetch(endpoint, {
       method: 'POST',
