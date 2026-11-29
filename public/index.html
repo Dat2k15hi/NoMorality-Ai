@@ -478,9 +478,7 @@
       <div class="field">
         <label for="model-select">Model</label>
         <select id="model-select">
-          <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-          <option value="gemini-3.5-pro">gemini-3.5-pro</option>
+          <option value="gemini-3.5-flash" selected>gemini-3.5-flash</option>
         </select>
       </div>
       <div class="field">
@@ -501,7 +499,7 @@
         <button type="button" class="mobile-menu-btn" id="open-sidebar-btn">☰</button>
         <div class="model-badge">
           <span>NoMorality AI</span>
-          <span class="tag" id="active-model-tag">gemini-2.5-flash</span>
+          <span class="tag" id="active-model-tag">gemini-3.5-flash</span>
         </div>
       </div>
     </header>
@@ -517,6 +515,7 @@
   </main>
 
   <script>
+    const FIXED_MODEL = 'gemini-3.5-flash';
     const STORAGE_KEY = 'nomorality_chatgpt_ui_v1';
     let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentChatId = chats[0]?.id || null;
@@ -533,6 +532,9 @@
     const tempRange = document.getElementById('temp-range');
     const tempVal = document.getElementById('temp-val');
 
+    modelSelect.value = FIXED_MODEL;
+    activeModelTag.textContent = FIXED_MODEL;
+
     function setDrawer(open) {
       sidebar.classList.toggle('open', open);
       backdrop.classList.toggle('show', open);
@@ -543,7 +545,8 @@
     backdrop.addEventListener('click', () => setDrawer(false));
 
     modelSelect.addEventListener('change', () => {
-      activeModelTag.textContent = modelSelect.value;
+      modelSelect.value = FIXED_MODEL;
+      activeModelTag.textContent = FIXED_MODEL;
     });
 
     tempRange.addEventListener('input', () => {
@@ -715,7 +718,7 @@
           body: JSON.stringify({
             history: apiHistory,
             temperature: parseFloat(tempRange.value),
-            model: modelSelect.value
+            model: FIXED_MODEL
           })
         });
 
